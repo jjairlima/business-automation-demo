@@ -1,0 +1,45 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ExecutionStatus {
+  PENDING
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+model Automation {
+  id          String      @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  executions  Execution[]
+}
+
+model Execution {
+  id             String          @id @default(uuid()) @db.Uuid
+  automationId   String          @db.Uuid
+  status         ExecutionStatus @default(PENDING)
+  idempotencyKey String
+  attempt        Int             @default(1)
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  errorMessage   String?
+  createdAt      DateTime        @default(now())
+  automation     Automation      @relation(fields: [automationId], references: [id], onDelete: Cascade)
+
+  @@unique([automationId, idempotencyKey])
+  @@index([createdAt])
+}
